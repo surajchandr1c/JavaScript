@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Auto Expiring Time Slot Booking</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #f4f6f8;
+      padding: 20px;
+    }
+    h2, h3 {
+      text-align: center;
+    }
+    select, button {
+      margin: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+    .booked {
+      background: #ffc8c8;
+      color: red;
+      font-weight: bold;
+    }
+    .available {
+      background: #c8ffd1;
+      color: green;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>🕒 Weekly 4-Hour Slot Booking System (Auto Reset)</h2>
+
+  <div style="text-align:center;">
+    <label>Day:</label>
+    <select id="daySelect"></select>
+    <label>Time Slot:</label>
+    <select id="timeSelect"></select>
+    <button onclick="bookSlot()">Book Slot</button>
+  </div>
+
+  <h3>📅 Current Slot Availability</h3>
+  <div id="slotTable"></div>
+
+  <script>
+    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const timeSlots = [
+      "1 AM - 4 AM", "4 AM - 8 AM", "8 AM - 12 PM",
+      "12 PM - 4 PM", "4 PM - 8 PM", "8 PM - 12 AM"
+    ];
+
+    // Map slot times to actual hours (24h format)
+    const slotHours = [
+      { start: 1, end: 4 },
+      { start: 4, end: 8 },
+      { start: 8, end: 12 },
+      { start: 12, end: 16 },
+      { start: 16, end: 20 },
+      { start: 20, end: 24 }
+    ];
+
+    // Initialize schedule or load from localStorage
+    let schedule = JSON.parse(localStorage.getItem("schedule")) || {};
+    if (Object.keys(schedule).length === 0) {
+      days.forEach(day => {
+        schedule[day] = timeSlots.map(slot => ({ slot, booked: false, bookedUntil: null }));
+      });
+    }
+
+    const daySelect = document.getElementById("daySelect");
+    const timeSelect = document.getElementById("timeSelect");
+
+    days.forEach(day => {
+      const opt = document.createElement("option");
+      opt.value = day;
+      opt.textContent = day;
+      daySelect.appendChild(opt);
+    });
+
+    timeSlots.forEach(slot => {
+      const opt = document.createElement("option");
+      opt.value = slot;
+      opt.textContent = slot;
+      timeSelect.appendChild(opt);
+    });
+
+    // Render slot table
+    function renderTable() {
+      let html = `<table><tr><th>Day</th>`;
+      timeSlots.forEach(slot => html += `<th>${slot}</th>`);
+      html += `</tr>`;
+
+      days.forEach(day => {
+        html += `<tr><td><b>${day}</b></td>`;
+        schedule[day].forEach(({ slot, booked, bookedUntil }) => {
+          html += `<td class="${booked ? 'booked' : 'available'}">` +
+                  (booked ? `Full<br><small>until ${new Date(bookedUntil).toLocaleTimeString()}</small>` : 'Free') +
+                  `</td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</table>`;
+      document.getElementById("slotTable").innerHTML = html;
+    }
+
+    // Book slot for 4 hours
+    function bookSlot() {
+      const day = daySelect.value;
+      const slot = timeSelect.value;
+      const selectedSlot = schedule[day].find(s => s.slot === slot);
+
+      if (selectedSlot.booked) {
+        alert(`❌ This slot is already booked for ${day} (${slot})`);
+        return;
+      }
+
+      const now = new Date();
+      const slotIndex = timeSlots.indexOf(slot);
+      const { start, end } = slotHours[slotIndex];
+
+      // Create a time for this week's selected day and slot end
+      const bookedUntil = new Date(now);
+      bookedUntil.setHours(end, 0, 0, 0);
+
+      selectedSlot.booked = true;
+      selectedSlot.bookedUntil = bookedUntil.getTime();
+
+      localStorage.setItem("schedule", JSON.stringify(schedule));
+      renderTable();
+      alert(`✅ Slot booked for ${day} (${slot}) until ${bookedUntil.toLocaleTimeString()}`);
+    }
+
+    // Automatically free expired slots
+    function checkExpiredSlots() {
+      const now = Date.now();
+      let updated = false;
+
+      days.forEach(day => {
+        schedule[day].forEach(slot => {
+          if (slot.booked && slot.bookedUntil && now >= slot.bookedUntil) {
+            slot.booked = false;
+            slot.bookedUntil = null;
+            updated = true;
+          }
+        });
+      });
+
+      if (updated) {
+        localStorage.setItem("schedule", JSON.stringify(schedule));
+        renderTable();
+      }
+    }
+
+    // Check expired slots every 1 minute
+    setInterval(checkExpiredSlots, 60000);
+
+    renderTable();
+    checkExpiredSlots(); // Check immediately on load
+  </script>
+</body>
+</html>

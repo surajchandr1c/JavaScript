@@ -1,0 +1,37 @@
+body{
+  margin: auto;
+  padding: 50px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+}
+
+.button{
+  height: 100px;
+  width: 100px;
+  margin: 10px;
+}
+
+.color{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+#red{
+  background-color: red;
+  border: 2px solid black;
+}
+#yellow{
+  background-color: yellow;
+  border: 2px solid black;
+}
+#green{
+  background-color: green;
+  border: 2px solid black;
+}
+#gray{
+  background-color: gray;
+  border: 2px solid black;
+}
